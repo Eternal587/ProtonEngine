@@ -3,22 +3,18 @@
 Proton Engine is a personal project to make a 3d engine from scratch using C++ and OpenGL, and make a crossplatform 3d Engine
 
 NOTE:
-for now releases will be for MacOS, I will work on exporting to Windows **soon** But until I have a **serious/semicompleted** release I will not be spending the time to get a windows vm setup for exporting to windows
+Releases will be for **Windows & Linux** Only for the time being as I have switched from developing on a MacOS System to developing on a Linux System
 
 I plan on making a game using the Engine called __Shattered Reality__ but for now that project is more of goal for this engine, I want the lighting, physics, everything to be build around my goals for shattered reality
-
-As well I would like to impliment custom shaders for people using Proton Engine for their games I want Proton Engine to be easy to setup and use for people not fammilar with it's internals
-
-I will be making custom class's and structs for Proton Engine using Header files and such, so I will be providing docs whenever I start getting more serious into it being an engine
 
 Prototype Image:
 ![Prototype](https://eternal587.github.io/ProtonEngine/images/Prototype.png)
 
 STAGES
 ```
-1: Setup OpenGL
+1: Setup OpenGL & Vulkan Support
 2. Setup Shaders
-3. Clean Code, make structs and classes for objects to clean up my code
+3. Code Cleanup
 4. Start Releasing for Windows and Linux
 5. Optimize 3d Rendering
 6. Add Map Loader and Editor
@@ -40,11 +36,13 @@ Optimized Graphics
 Releases for Windows, Linux, and MacOS
 ```
 
-CURRENT TO-DO LIST (2/19/26)
+CURRENT TO-DO LIST (12/15/26)
 ```
-Create Shaders for Rendering Hitboxes, Reticals, and Skyboxes
-Work on Object Based system and Custom Scripting 
-Fix Hitbox Issues
-Debugging from Inside the Game (VIA SHowing Hitboxes, being able to move objects, save maps, build maps, ect)
-Work On Custom ImGui Themes for Astetics
+Get Basic Vulkan and OpenGL Rendering systems up and running
+Add Model loading system, animations, etc
+Add Hitboxes and Gravity (Rigidbodies)
+Add Map Loading
+Add Optimizations
+Add Shader Editor
+add UI Support
 ```
