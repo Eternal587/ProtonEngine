@@ -1,0 +1,7 @@
+# Proton Engine Specification
+**THIS FILE IS UNFINISHED AND IS CURRENTLY MAINLY JUST NOTES FOR HOW I WISH TO SET THINGS UP**
+
+## 
+```
+
+```
