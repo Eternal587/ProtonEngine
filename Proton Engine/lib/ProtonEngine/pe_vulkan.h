@@ -10,12 +10,6 @@ namespace Proton {
   struct QueueFamilyIndices {
       uint32_t graphicsFamily;
   };
-
-  // Stores the given instances for cleanup later
-  std::vector<VkInstance> instances
-  std::vector<GLFWwindow*> windows
-  std::vector<VkDevice> devices
-  std::vector<VkQueue> graphicsQueues
   
   // Initlization & Device
   // Creates A VkInstance object, initalizing Vulkan, then returns the following instance
@@ -30,8 +24,6 @@ namespace Proton {
   VkPhysicalDevice exposePhysicalDevice()
   // Creates a Logical Device from compute
   VkDevice createLogicalDevice()
-  // Checks whether a physical device is suitable
-  bool isDeviceSuitable(VkPhysicalDevice device)
   // Checks the extension support of any given VkPhysicalDevice
   bool checkDeviceExtensionSupport(VkPhysicalDevice device);
   // Finds the Queue Families of any given VkPhysicalDevice
