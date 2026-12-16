@@ -7,6 +7,12 @@
 
 // Stored values
 namespace Proton {
+  // Gives these object globally
+  VkInstance instance
+  GLFWwindow* window
+  VkDevice device
+  VkQueue graphicsQueue
+
   struct QueueFamilyIndices {
       uint32_t graphicsFamily;
   };
