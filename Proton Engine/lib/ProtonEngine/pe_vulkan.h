@@ -3,6 +3,7 @@
 #pragma once
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
+#include <glm/glm.hpp>
 #include <vector>
 
 // Stored values
@@ -19,7 +20,7 @@ namespace Proton {
   
   // Initlization & Device
   // Creates A VkInstance object, initalizing Vulkan, then returns the following instance
-  VkInstance createVulkanInstance()
+  VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion)
   /*Creates a GLFW Window and returns it
   w: Width of the window on init
   h: Height of the window on init
