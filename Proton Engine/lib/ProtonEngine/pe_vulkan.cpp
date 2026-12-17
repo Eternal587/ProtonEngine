@@ -62,65 +62,237 @@ namespace Proton {
 VkInstance instance
 GLFWwindow* window
 VkDevice device
+VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
 VkQueue graphicsQueue
 
 VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion) {
-  // Generate the info for the applicaiton
-  VkApplicationInfo appInfo();
-  appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-  appInfo.pApplicationName = applicationName;
-  appInfo.applicationVersion = VK_MAKE_VERSION(appVersion.x, appVersion.y, appVersion.z);
-  appInfo.pEngineName = "Proton Engine Alpha";
-  appInfo.engineVersion = VK_MAKE_VERSION(0, 0, 1);
-  appInfo.apiVersion = VK_API_VERSION_1_0;
-
-  // Generate the info for the Vulkan instance
-  VkInstanceCreateInfo createInfo();
-  createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
-  createInfo.pApplicationInfo = &appInfo;
-
-  // Grab GLFW extensions
-  uint32_t glfwExtensionCount = 0;
-  const char** glfwExtensions;
-  
-  glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
-  
-  createInfo.enabledExtensionCount = glfwExtensionCount;
-  createInfo.ppEnabledExtensionNames = glfwExtensions;
-  createInfo.enabledLayerCount = 0;
-
-  // Todo: Add macos extensions
-
-  VkInstance instanceL
-  // Create the instance using the provided info
-  if (vkCreateInstance(&createInfo, nullptr, &instanceL) != VK_SUCCESS) {
+    // Generate the info for the applicaiton
+    VkApplicationInfo appInfo();
+    appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
+    appInfo.pApplicationName = applicationName;
+    appInfo.applicationVersion = VK_MAKE_VERSION(appVersion.x, appVersion.y, appVersion.z);
+    appInfo.pEngineName = "Proton Engine Alpha";
+    appInfo.engineVersion = VK_MAKE_VERSION(0, 0, 1);
+    appInfo.apiVersion = VK_API_VERSION_1_0;
+    
+    // Generate the info for the Vulkan instance
+    VkInstanceCreateInfo createInfo();
+    createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
+    createInfo.pApplicationInfo = &appInfo;
+    
+    // Grab GLFW extensions
+    uint32_t glfwExtensionCount = 0;
+    const char** glfwExtensions;
+    
+    glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
+    
+    createInfo.enabledExtensionCount = glfwExtensionCount;
+    createInfo.ppEnabledExtensionNames = glfwExtensions;
+    createInfo.enabledLayerCount = 0;
+    
+    for(uint32_t i = 0; i < glfwExtensionCount; i++) {
+        requiredExtensions.emplace_back(glfwExtensions[i]);
+    }
+    
+    if (ARCH == "APPLE") {
+        // REQUIRED EXTENSIONS FOR USING MOLTENVK - APPLE VULKAN PORTABILITY
+        requiredExtensions.emplace_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+        createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+    }
+    
+    if (enableValidationLayers) {
+        requiredExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+    }
+    
+    createInfo.enabledExtensionCount = static_cast<uint32_t>(requiredExtensions.size());
+    createInfo.ppEnabledExtensionNames = requiredExtensions.data();
+    
+    uint32_t extensionCount = 0;
+    vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, nullptr);
+    std::vector<VkExtensionProperties> extensions(extensionCount);
+    vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, extensions.data());
+    
+    std::cout << "Available Extesnions:\n";
+    
+    for (const auto& extension : extensions) {
+        std::cout << '\t' << extension.extensionName << '\n';
+    }
+    
+    VkInstance instanceL;
+    // Create the instance using the provided info
+    if (vkCreateInstance(&createInfo, nullptr, &instanceL) != VK_SUCCESS) {
     throw std::runtime_error("failed to create instance!");
-  }
-
-  return instanceL
+    }
+    
+    return instanceL;
 }
 
 GLFWwindow* createWindow(int w, int h, std::string title) {
-  glfwInit();
+    glfwInit();
+    
+    // Tell GLFW to use Vulkan
+    glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
+    glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
+    
+    // Return the Window Object
+    GLFWwindow* windowL = glfwCreateWindow(w, h, title, nullptr, nullptr);
 
-  // Tell GLFW to use Vulkan
-  glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-  glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
-
-  // Return the Window Object
-  return glfwCreateWindow(w, h, title, nullptr, nullptr);
+    if (window == nullptr) {
+        window = windowL;
+    }
+    
+    return glfwCreateWindow(w, h, title, nullptr, nullptr);
 }
 
 VkPhysicalDevice exposePhysicalDevice() {
-  
+    physicalDeviceL = VK_NULL_HANDLE;
+    uint32_t deviceCount = 0;
+    vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr);
+    
+    if (deviceCount == 0) {
+        throw std::runtime_error("Failed to find GPUs with Vulkan Support!");
+    }
+
+    std::vector<VkPhysicalDevice> devices(deviceCount);
+    vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data());
+
+    for (const auto& device : devices) {
+        if (isDeviceSuitable(device)) {
+            physicalDeviceL = device;
+            break;
+        }
+    }
+
+    std::multimap<int, VkPhysicalDevice> candidates;
+    for (const auto& device : devices) {
+        int score = rateDeviceSuitability(device);
+        candidates.insert(std::make_pair(score, device));
+    }
+
+    if (candidates.rbegin()->first > 0) {
+        physicalDeviceL = candidates.rbegin()->second;
+    } else {
+        throw std::runtime_error("Failed to find a suitable GPU!");
+    }
+
+    if (physicalDevice == nullptr) {
+        physicalDevice = physicalDeviceL;
+    }
+
+    return physicalDeviceL;
 }
 
-VkDevice createLogicalDevice() {
-  
+static const std::vector<const char*> requiredDeviceExtensions = {
+#ifdef __APPLE__
+   VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME,
+#endif
+};
+
+bool checkDeviceExtensionSupport(VkPhysicalDevice device) {
+    uint32_t extensionCount = 0;
+    vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, nullptr);
+    std::vector<VkExtensionProperties> availableExtensions(extensionCount);
+    vkEnumerateDeviceExtensionProperties(device, nullptr, &extensionCount, availableExtensions.data());
+
+    for (const char* required : requiredDeviceExtensions) {
+        bool found = false;
+        for (const auto& ext : availableExtensions) {
+            if (strcmp(required, ext.extensionName) == 0) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) return false;
+    }
+    return true;
+}
+
+VKDevice createLogicalDevice() {
+    VkDevice DeviceL;
+    QueueFamilyIndices indices = findQueueFamilies(physicalDevice);
+
+    VkDeviceQueueCreateInfo queueCreateInfo{};
+    queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+    queueCreateInfo.queueFamilyIndex = indices.graphicsFamily;
+    queueCreateInfo.queueCount = 1;
+
+    float queuePriority = 1.0f;
+    queueCreateInfo.pQueuePriorities = &queuePriority;
+
+    VkPhysicalDeviceFeatures deviceFeatures{};
+
+    VkDeviceCreateInfo createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
+    createInfo.pQueueCreateInfos = &queueCreateInfo;
+    createInfo.queueCreateInfoCount = 1;
+    createInfo.pEnabledFeatures = &deviceFeatures;
+
+    std::vector<const char*> deviceExtensions;
+    #if defined(__APPLE__)
+        deviceExtensions.push_back(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
+    #endif
+
+    createInfo.enabledExtensionCount = static_cast<uint32_t>(deviceExtensions.size());
+    createInfo.ppEnabledExtensionNames = deviceExtensions.empty() ? nullptr : deviceExtensions.data();
+
+    if (enableValidationLayers) {
+        createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
+        createInfo.ppEnabledLayerNames = validationLayers.data();
+    } else {
+        createInfo.enabledLayerCount = 0;
+    }
+
+    if (vkCreateDevice(physicalDevice, &createInfo, nullptr, &device) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to create logical device!");
+    }
+    vkGetDeviceQueue(deviceL, indices.graphicsFamily, 0, &graphicsQueue);
+
+    if (device == nullptr) {
+        device = deviceL;
+    }
+    
+    return deviceL;
 }
 
 bool isDeviceSuitable(VkPhysicalDevice device) {
-  
+    VkPhysicalDeviceProperties deviceProperties;
+    VkPhysicalDeviceFeatures deviceFeatures;
+    vkGetPhysicalDeviceProperties(device, &deviceProperties);
+    vkGetPhysicalDeviceFeatures(device, &deviceFeatures);
+    QueueFamilyIndices indices = findQueueFamilies(device);
+    
+    if (indices.graphicsFamily == std::numeric_limits<uint32_t>::max()) {
+        std::cout << "Device Name: " << deviceProperties.deviceName << " - Rejected (No Graphics Queue)\n";
+        return false;
+    }
+
+    // Accept other GPUS (incliuding integrated) including on Apple Silicon 
+    bool typeOkay =
+        deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ||
+        deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ||
+        deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_VIRTUAL_GPU ||
+        deviceProperties.deviceType == VK_PHYSICAL_DEVICE_TYPE_OTHER;
+
+    if (!typeOkay) {
+        std::cout << "Device Name: " << deviceProperties.deviceName << " - Rejected (Unsupported Device Type)\n";
+        return false;
+    }
+
+    // Require geometry shader support (except for on Apple Silicon)
+    if (ARCH != "APPLE" && !deviceFeatures.geometryShader) {
+        std::cout << "Device Name: " << deviceProperties.deviceName << " - Rejected (No Geometry Shader Support)\n";
+        return false;
+    } else if (ARCH == "APPLE" && !deviceFeatures.geometryShader) {
+        std::cout << "Device Name: " << deviceProperties.deviceName << "\n";
+        std::cout << "Warning: Apple Silicon devices do not support geometry shaders, Proceeding anyway\n";
+    }
+
+    // Check for MoltenVK portability subset support on Apple Silicon
+    if (ARCH == "APPLE" && !checkDeviceExtensionSupport(device)) {
+        std::cout << "Device Name: " << deviceProperties.deviceName << " - Rejected (Missing Required Extensions for Apple Silicon)\n";
+        return false;
+    }
+    return true;
 }
 
 int rateDeviceSuitability(VkPhysicalDevice device) {
@@ -149,18 +321,32 @@ int rateDeviceSuitability(VkPhysicalDevice device) {
     return score;
 }
 
-bool checkDeviceExtensionSupport(VkPhysicalDevice device) {
-  
-}
-
 QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
-  
+    QueueFamilyIndices indices;
+    
+    uint32_t queueFamilyCount = 0;
+    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueFamilyCount, nullptr);
+
+    std::vector<VkQueueFamilyProperties> queueFamilies(queueFamilyCount);
+    vkGetPhysicalDeviceQueueFamilyProperties(device, &queueFamilyCount, queueFamilies.data());
+
+    int i = 0;
+    for (const auto& queueFamily : queueFamilies) {
+        if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT) {
+            indices.graphicsFamily = i;
+            break;
+        }
+        i++;
+    }
+
+    return indices;
 }
 
 
 void cleanup() {
-  glfwDestroyWindow(window);
-
-  glfwTerminate();
+    vkDestroyInstance(instance, nullptr);
+    glfwDestroyWindow(window);
+    VkDestroyDevice(device)
+    glfwTerminate();
 }
 }
