@@ -4,15 +4,16 @@
 #include <vulkan/vulkan.h>
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
+#include <string.h>
 
 // Stored values
 namespace Proton {
   // Gives these object globally
-  VkInstance instance
-  GLFWwindow* window
-  VkDevice device
-  VkPhysicalDevice physicalDevice
-  VkQueue graphicsQueue
+  extern VkInstance instance;
+  extern GLFWwindow* window;
+  extern VkDevice device;
+  extern VkPhysicalDevice physicalDevice;
+  extern VkQueue graphicsQueue;
 
   struct QueueFamilyIndices {
       uint32_t graphicsFamily;
@@ -20,26 +21,31 @@ namespace Proton {
   
   // Initlization & Device
   // Creates A VkInstance object, initalizing Vulkan, then returns the following instance
-  VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion)
+  VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion);
   /*Creates a GLFW Window and returns it
   w: Width of the window on init
   h: Height of the window on init
   title: title of the window on init*/
-  GLFWwindow* createWindow(int w, int h, std::string title)
+  GLFWwindow* createWindow(int w, int h, std::string title);
   /*Finds the most suitable physical device and returns
   EX: Choose Decrite GPU over Integrated Graphics*/
-  VkPhysicalDevice exposePhysicalDevice(VkInstance instanceL)
+  VkPhysicalDevice exposePhysicalDevice(VkInstance instanceL);
   // Creates a Logical Device from compute
-  VkDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL)
+  VkDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL);
   // Checks the extension support of any given VkPhysicalDevice
   bool checkDeviceExtensionSupport(VkPhysicalDevice device);
   // Finds the Queue Families of any given VkPhysicalDevice
   QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device);
+  // Checks if any given physical device is suitable
+  bool isDeviceSuitable(VkPhysicalDevice device);
+  // Rates the device suitablity (using factors such as being descrite)
+  int rateDeviceSuitability(VkPhysicalDevice device);
+
   // Auto initalizes a Vulkan Session
   void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion);
+
   
   // Cleanup Functions
   // Cleans up all existing instances, windows, devices, etc
-  void cleanup()
+  void cleanup();
 }
-

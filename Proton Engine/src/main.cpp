@@ -31,22 +31,22 @@
  SOFTWARE.*/
 
 // Headers
+#include <GLFW/glfw3.h>
 #include <iostream>
 #include <stdexcept>
 #include <cstdlib>
 
 // Proton Headers
-#include <ProtonEngine/protonEngine.h>
+#include <ProtonEngine/pe_vulkan.h>
 
 int main() {
-    Application protonEngine(800, 600);
-    
-    try {
-        protonEngine.run();
-    } catch (const std::exception& e) {
-        std::cerr << e.what() << std::endl;
-        return EXIT_SUCCESS;
+    Proton::initProtonVk(500, 500, "Proton Demo", "protondemo", glm::vec3(0, 0, 1));
+
+    bool continueGameLoop = true;
+
+    while (continueGameLoop) {
+        glfwPollEvents();
     }
+    
     return 0;
 }
-

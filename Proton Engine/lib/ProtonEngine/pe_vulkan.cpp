@@ -1,10 +1,11 @@
-
+// Key Libs
 #include <iostream>
 
 // GLFW & Vulkan
 #include <vulkan/vulkan.h>
 #include <stdexcept>
 #include <cstdlib>
+#include <vulkan/vulkan_core.h>
 
 #ifndef VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME
 #define VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME "VK_KHR_portability_subset"
@@ -31,9 +32,6 @@
 #include <chrono>
 #include <limits>
 
-// Audio
-#include <OpenAL/OpenAL.h>
-
 // Proton Engine Specific Headers
 #include "pe_vulkan.h"
 
@@ -58,12 +56,12 @@
 #endif
 
 namespace Proton {
-// Stores the main instances of objects for cleanup later
-VkInstance instance
-GLFWwindow* window
-VkDevice device
-VkPhysicalDevice physicalDevice
-VkQueue graphicsQueue
+
+VkInstance instance = VK_NULL_HANDLE;
+GLFWwindow* window = nullptr;
+VkDevice device = VK_NULL_HANDLE;
+VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+VkQueue graphicsQueue = VK_NULL_HANDLE;
 
 void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion) {
     createWindow(w, h, title);
@@ -74,22 +72,24 @@ void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec
 
 VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion) {
     // Generate the info for the applicaiton
-    VkApplicationInfo appInfo();
+    VkApplicationInfo appInfo{};
     appInfo.sType = VK_STRUCTURE_TYPE_APPLICATION_INFO;
-    appInfo.pApplicationName = applicationName;
+    appInfo.pApplicationName = applicationName.c_str();
     appInfo.applicationVersion = VK_MAKE_VERSION(appVersion.x, appVersion.y, appVersion.z);
     appInfo.pEngineName = "Proton Engine Alpha";
     appInfo.engineVersion = VK_MAKE_VERSION(0, 0, 1);
     appInfo.apiVersion = VK_API_VERSION_1_0;
     
     // Generate the info for the Vulkan instance
-    VkInstanceCreateInfo createInfo();
+    VkInstanceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
     createInfo.pApplicationInfo = &appInfo;
     
     // Grab GLFW extensions
     uint32_t glfwExtensionCount = 0;
     const char** glfwExtensions;
+
+     std::vector<const char*> requiredExtensions;
     
     glfwExtensions = glfwGetRequiredInstanceExtensions(&glfwExtensionCount);
     
@@ -105,10 +105,6 @@ VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersio
         // REQUIRED EXTENSIONS FOR USING MOLTENVK - APPLE VULKAN PORTABILITY
         requiredExtensions.emplace_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
         createInfo.flags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
-    }
-    
-    if (enableValidationLayers) {
-        requiredExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
     }
     
     createInfo.enabledExtensionCount = static_cast<uint32_t>(requiredExtensions.size());
@@ -130,6 +126,10 @@ VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersio
     if (vkCreateInstance(&createInfo, nullptr, &instanceL) != VK_SUCCESS) {
     throw std::runtime_error("failed to create instance!");
     }
+
+    if (instance == VK_NULL_HANDLE) {
+        instance = instanceL;
+    }
     
     return instanceL;
 }
@@ -142,17 +142,17 @@ GLFWwindow* createWindow(int w, int h, std::string title) {
     glfwWindowHint(GLFW_RESIZABLE, GLFW_FALSE);
     
     // Return the Window Object
-    GLFWwindow* windowL = glfwCreateWindow(w, h, title, nullptr, nullptr);
+    GLFWwindow* windowL = glfwCreateWindow(w, h, title.c_str(), nullptr, nullptr);
 
     if (window == nullptr) {
         window = windowL;
     }
     
-    return glfwCreateWindow(w, h, title, nullptr, nullptr);
+    return windowL;
 }
 
 VkPhysicalDevice exposePhysicalDevice(VkInstance instanceL) {
-    physicalDeviceL = VK_NULL_HANDLE;
+    VkPhysicalDevice physicalDeviceL = VK_NULL_HANDLE;
     uint32_t deviceCount = 0;
     vkEnumeratePhysicalDevices(instanceL, &deviceCount, nullptr);
     
@@ -214,8 +214,8 @@ bool checkDeviceExtensionSupport(VkPhysicalDevice device) {
     return true;
 }
 
-VKDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL) {
-    VkDevice DeviceL;
+VkDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL) {
+    VkDevice deviceL;
     QueueFamilyIndices indices = findQueueFamilies(physicalDeviceL);
 
     VkDeviceQueueCreateInfo queueCreateInfo{};
@@ -241,13 +241,6 @@ VKDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL) {
 
     createInfo.enabledExtensionCount = static_cast<uint32_t>(deviceExtensions.size());
     createInfo.ppEnabledExtensionNames = deviceExtensions.empty() ? nullptr : deviceExtensions.data();
-
-    if (enableValidationLayers) {
-        createInfo.enabledLayerCount = static_cast<uint32_t>(validationLayers.size());
-        createInfo.ppEnabledLayerNames = validationLayers.data();
-    } else {
-        createInfo.enabledLayerCount = 0;
-    }
 
     if (vkCreateDevice(physicalDeviceL, &createInfo, nullptr, &deviceL) != VK_SUCCESS) {
         throw std::runtime_error("Failed to create logical device!");
@@ -353,7 +346,7 @@ QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
 void cleanup() {
     vkDestroyInstance(instance, nullptr);
     glfwDestroyWindow(window);
-    VkDestroyDevice(device)
+    vkDestroyDevice(device, nullptr);
     glfwTerminate();
 }
 }

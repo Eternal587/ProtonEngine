@@ -11,7 +11,7 @@ find_package(Vulkan REQUIRED)
 # Create Executable
 add_executable(protonEngineExample
     src/main.cpp 
-    lib/ProtonEngine/protonEngine.cpp
+    lib/ProtonEngine/pe_vulkan.cpp
 )
 
 target_include_directories(protonEngineExample PRIVATE

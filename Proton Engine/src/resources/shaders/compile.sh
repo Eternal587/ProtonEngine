@@ -1,0 +1,2 @@
+/home/vibingcat/VulkanSDK/1.4.363.1/x86_64/bin/glslc simple_shader.vert -o comp/simple_shader.vert.spv
+/home/vibingcat/VulkanSDK/1.4.363.1/x86_64/bin/glslc simple_shader.frag -o comp/simple_shader.frag.spv
