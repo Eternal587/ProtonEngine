@@ -29,9 +29,9 @@ namespace Proton {
   GLFWwindow* createWindow(int w, int h, std::string title)
   /*Finds the most suitable physical device and returns
   EX: Choose Decrite GPU over Integrated Graphics*/
-  VkPhysicalDevice exposePhysicalDevice()
+  VkPhysicalDevice exposePhysicalDevice(VkInstance instanceL)
   // Creates a Logical Device from compute
-  VkDevice createLogicalDevice()
+  VkDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL)
   // Checks the extension support of any given VkPhysicalDevice
   bool checkDeviceExtensionSupport(VkPhysicalDevice device);
   // Finds the Queue Families of any given VkPhysicalDevice
