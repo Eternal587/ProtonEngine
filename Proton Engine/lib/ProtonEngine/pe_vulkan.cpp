@@ -62,8 +62,15 @@ namespace Proton {
 VkInstance instance
 GLFWwindow* window
 VkDevice device
-VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
+VkPhysicalDevice physicalDevice
 VkQueue graphicsQueue
+
+void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion) {
+    createWindow(w, h, title);
+    createVulkanInstance(appName, appVersion);
+    exposePhysicalDevice();
+    createLogicalDevice();
+}
 
 VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion) {
     // Generate the info for the applicaiton
@@ -144,17 +151,17 @@ GLFWwindow* createWindow(int w, int h, std::string title) {
     return glfwCreateWindow(w, h, title, nullptr, nullptr);
 }
 
-VkPhysicalDevice exposePhysicalDevice() {
+VkPhysicalDevice exposePhysicalDevice(VkInstance instanceL) {
     physicalDeviceL = VK_NULL_HANDLE;
     uint32_t deviceCount = 0;
-    vkEnumeratePhysicalDevices(instance, &deviceCount, nullptr);
+    vkEnumeratePhysicalDevices(instanceL, &deviceCount, nullptr);
     
     if (deviceCount == 0) {
         throw std::runtime_error("Failed to find GPUs with Vulkan Support!");
     }
 
     std::vector<VkPhysicalDevice> devices(deviceCount);
-    vkEnumeratePhysicalDevices(instance, &deviceCount, devices.data());
+    vkEnumeratePhysicalDevices(instanceL, &deviceCount, devices.data());
 
     for (const auto& device : devices) {
         if (isDeviceSuitable(device)) {
@@ -207,9 +214,9 @@ bool checkDeviceExtensionSupport(VkPhysicalDevice device) {
     return true;
 }
 
-VKDevice createLogicalDevice() {
+VKDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL) {
     VkDevice DeviceL;
-    QueueFamilyIndices indices = findQueueFamilies(physicalDevice);
+    QueueFamilyIndices indices = findQueueFamilies(physicalDeviceL);
 
     VkDeviceQueueCreateInfo queueCreateInfo{};
     queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
@@ -242,7 +249,7 @@ VKDevice createLogicalDevice() {
         createInfo.enabledLayerCount = 0;
     }
 
-    if (vkCreateDevice(physicalDevice, &createInfo, nullptr, &device) != VK_SUCCESS) {
+    if (vkCreateDevice(physicalDeviceL, &createInfo, nullptr, &deviceL) != VK_SUCCESS) {
         throw std::runtime_error("Failed to create logical device!");
     }
     vkGetDeviceQueue(deviceL, indices.graphicsFamily, 0, &graphicsQueue);
