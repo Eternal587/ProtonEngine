@@ -12,6 +12,7 @@ namespace Proton {
   VkInstance instance
   GLFWwindow* window
   VkDevice device
+  VkPhysicalDevice physicalDevice
   VkQueue graphicsQueue
 
   struct QueueFamilyIndices {
@@ -35,7 +36,8 @@ namespace Proton {
   bool checkDeviceExtensionSupport(VkPhysicalDevice device);
   // Finds the Queue Families of any given VkPhysicalDevice
   QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device);
-  
+  // Auto initalizes a Vulkan Session
+  void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion);
   
   // Cleanup Functions
   // Cleans up all existing instances, windows, devices, etc
