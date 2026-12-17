@@ -68,8 +68,8 @@ VkQueue graphicsQueue
 void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion) {
     createWindow(w, h, title);
     createVulkanInstance(appName, appVersion);
-    exposePhysicalDevice();
-    createLogicalDevice();
+    exposePhysicalDevice(instance);
+    createLogicalDevice(physicalDevice);
 }
 
 VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion) {
