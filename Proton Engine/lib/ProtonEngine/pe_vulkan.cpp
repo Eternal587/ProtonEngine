@@ -71,8 +71,7 @@ VkSurfaceKHR surface = VK_NULL_HANDLE;
 void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion) {
     createWindow(w, h, title);
     createVulkanInstance(appName, appVersion);
-    exposePhysicalDevice(instance);
-    createLogicalDevice(physicalDevice);
+
     if(ARCH == "WIN32") {
         createWin32WindowSurface(window);
     } else if(ARCH == "LINUX") {
@@ -82,6 +81,9 @@ void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec
         // Not Supported yet
         createOSXWindowSurface(window);
     }
+    
+    exposePhysicalDevice(instance);
+    createLogicalDevice(physicalDevice);
 }
 
 VkSurfaceKHR createX11WindowSurface(GLFWwindow* window) {
