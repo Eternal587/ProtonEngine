@@ -47,12 +47,16 @@
     const std::string ARCH = "LINUX";
     #define GLFW_INCLUDE_VULKAN
     #include <GLFW/glfw3.h>
-#elif defined(__APPLE__)
-    #define GLFW_INCLUDE_VULKAN
-    #include <GLFW/glfw3.h>
-    const std::string ARCH = "APPLE";
+    #define GLFW_EXPOSE_NATIVE_X11
+    #define GLFW_EXPOSE_NATIVE_WAYLAND
+    #include <GLFW/glfw3native.h>
+// #elif defined(__APPLE__)
+//     #define GLFW_INCLUDE_VULKAN
+//     #include <GLFW/glfw3.h>
+//     const std::string ARCH = "APPLE";
+// OSX will get support at a later date!
 #else
-#error "Architechure Platform Unknown, Proton Engine only supports Windows, MacOS, and Linux"
+#error "Proton Engine currently only supports Windows and Linux"
 #endif
 
 namespace Proton {
@@ -62,12 +66,49 @@ GLFWwindow* window = nullptr;
 VkDevice device = VK_NULL_HANDLE;
 VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
 VkQueue graphicsQueue = VK_NULL_HANDLE;
+VkSurfaceKHR surface = VK_NULL_HANDLE;
 
 void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion) {
     createWindow(w, h, title);
     createVulkanInstance(appName, appVersion);
     exposePhysicalDevice(instance);
     createLogicalDevice(physicalDevice);
+    if(ARCH == "WIN32") {
+        createWin32WindowSurface(window);
+    } else if(ARCH == "LINUX") {
+        // Generates a X11 Window Surface because it is the most compatiable
+        createX11WindowSurface(window);
+    } else if(ARCH == "APPLE") {
+        // Not Supported yet
+        createOSXWindowSurface(window);
+    }
+}
+
+VkSurfaceKHR createX11WindowSurface(GLFWwindow* window) {
+    VkSurfaceKHR surfaceL;
+    VkXlibSurfaceCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
+    createInfo.hwnd = glfwGetX11Window(window);
+    createInfo.hinstance = GetModuleHandle(nullptr);
+
+    if(vkCreateXlibSurfaceKHR(instance, &createInfo, nullptr, &surfaceL) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to create X11 Window! \nPerhaps try loading with wayland!");
+    }
+
+    if(surface == VK_NULL_HANDLE) {
+        surface = surfaceL;
+    }
+}
+VkSurfaceKHR createWaylandWindowSurface(GLFWwindow* window) {
+    
+}
+
+VkSurfaceKHR createWin32WindowSurface(GLFWwindow* window) {
+    
+}
+
+VkSurfaceKHR createOSXWindowSurface(GLFWwindow* window) {
+    // TO-DO add MacOS Support
 }
 
 VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion) {
