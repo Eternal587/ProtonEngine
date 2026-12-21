@@ -50,16 +50,24 @@
     #define GLFW_EXPOSE_NATIVE_X11
     #define GLFW_EXPOSE_NATIVE_WAYLAND
     #include <GLFW/glfw3native.h>
-// #elif defined(__APPLE__)
-//     #define GLFW_INCLUDE_VULKAN
-//     #include <GLFW/glfw3.h>
-//     const std::string ARCH = "APPLE";
-// OSX will get support at a later date!
+#elif defined(__APPLE__)
+    #define GLFW_INCLUDE_VULKAN
+    #include <GLFW/glfw3.h>
+    const std::string ARCH = "APPLE";
 #else
-#error "Proton Engine currently only supports Windows and Linux"
+#error "Proton Engine currently only supports Windows, MacOS, and Linux"
 #endif
 
 namespace Proton {
+
+struct QueueFamilyIndices {
+    std::optional<uint32_t> graphicsFamily;
+    std::optional<uint32_t> presentFamily;
+
+    bool isComplete() {
+        return graphicsFamily.has_value() && presentFamily.has_value();
+    }
+};
 
 VkInstance instance = VK_NULL_HANDLE;
 GLFWwindow* window = nullptr;
@@ -94,23 +102,51 @@ VkSurfaceKHR createX11WindowSurface(GLFWwindow* window) {
     createInfo.hinstance = GetModuleHandle(nullptr);
 
     if(vkCreateXlibSurfaceKHR(instance, &createInfo, nullptr, &surfaceL) != VK_SUCCESS) {
-        throw std::runtime_error("Failed to create X11 Window! \nPerhaps try loading with wayland!");
+        throw std::runtime_error("Failed to create X11 Window Surface! \nPerhaps try loading with wayland!");
     }
 
     if(surface == VK_NULL_HANDLE) {
         surface = surfaceL;
     }
+    return surfaceL
 }
 VkSurfaceKHR createWaylandWindowSurface(GLFWwindow* window) {
-    
+    VkSurfaceKHR surfaceL;
+    VkWaylandSurfaceCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR;
+    createInfo.hwnd = glfwGetWaylandWindow(window);
+    createInfo.hinstance = GetModuleHandle(nullptr);
+
+    if(vkCreateWaylandSurfaceKHR(instance, &createInfo, nullptr, &surfaceL) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to create Wayland Window Surface! \nPerhaps try loading with X11!");
+    }
+
+    if(surface == VK_NULL_HANDLE) {
+        surface = surfaceL;
+    }
+    return surfaceL
 }
 
 VkSurfaceKHR createWin32WindowSurface(GLFWwindow* window) {
-    
+    VkSurfaceKHR surfaceL;
+    VkWin32SurfaceCreateInfoKHR createInfo{};
+    createInfo.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
+    createInfo.hwnd = glfwGetWin32Window(window);
+    createInfo.hinstance = GetModuleHandle(nullptr);
+
+    if(vkCreateXlibSurfaceKHR(instance, &createInfo, nullptr, &surfaceL) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to create Win32 Window Surface!");
+    }
+
+    if(surface == VK_NULL_HANDLE) {
+        surface = surfaceL;
+    }
+    return surfaceL
 }
 
 VkSurfaceKHR createOSXWindowSurface(GLFWwindow* window) {
-    // TO-DO add MacOS Support
+    // TODO: Add OSX Support
+    throw std::runtime_error("OSX is currently unsupported by Proton.")
 }
 
 VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion) {
@@ -375,6 +411,13 @@ QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
 
     int i = 0;
     for (const auto& queueFamily : queueFamilies) {
+        VkBool32 presentSupport = false;
+        vkGetPhysicalDeviceSurfaceSupportKHR(device, i, surface, &presentSupport);
+
+        if (presentSupport) {
+            indices.presentFamily = i;
+        }
+        
         if (queueFamily.queueFlags & VK_QUEUE_GRAPHICS_BIT) {
             indices.graphicsFamily = i;
             break;
@@ -387,6 +430,7 @@ QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
 
 
 void cleanup() {
+    vkDestroySurfaceKHR(instance, surface, nullptr);
     vkDestroyInstance(instance, nullptr);
     glfwDestroyWindow(window);
     vkDestroyDevice(device, nullptr);
