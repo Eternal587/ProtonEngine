@@ -5,6 +5,7 @@
 #include <GLFW/glfw3.h>
 #include <glm/glm.hpp>
 #include <string.h>
+#include <optional>
 
 // Stored values
 namespace Proton {
@@ -18,6 +19,11 @@ namespace Proton {
 
   struct QueueFamilyIndices {
       uint32_t graphicsFamily;
+      std::optional<uint32_t> presentFamily;
+
+      bool isComplete() {
+        return graphicsFamily.has_value() && presentFamily.has_value();
+      }
   };
   
   // Initlization & Device
