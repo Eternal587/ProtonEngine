@@ -60,14 +60,9 @@
 
 namespace Proton {
 
-struct QueueFamilyIndices {
-    std::optional<uint32_t> graphicsFamily;
-    std::optional<uint32_t> presentFamily;
-
-    bool isComplete() {
-        return graphicsFamily.has_value() && presentFamily.has_value();
-    }
-};
+bool QueueFamilyIndices::isComplete() {
+    return graphicsFamily.has_value() && presentFamily.has_value();
+}
 
 VkInstance instance = VK_NULL_HANDLE;
 GLFWwindow* window = nullptr;
@@ -80,73 +75,21 @@ void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec
     createWindow(w, h, title);
     createVulkanInstance(appName, appVersion);
 
-    if(ARCH == "WIN32") {
-        createWin32WindowSurface(window);
-    } else if(ARCH == "LINUX") {
-        // Generates a X11 Window Surface because it is the most compatiable
-        createX11WindowSurface(window);
-    } else if(ARCH == "APPLE") {
-        // Not Supported yet
-        createOSXWindowSurface(window);
-    }
+    createWindowSurface(instance, window);
     
     exposePhysicalDevice(instance);
     createLogicalDevice(physicalDevice);
 }
 
-VkSurfaceKHR createX11WindowSurface(GLFWwindow* window) {
-    VkSurfaceKHR surfaceL;
-    VkXlibSurfaceCreateInfoKHR createInfo{};
-    createInfo.sType = VK_STRUCTURE_TYPE_XLIB_SURFACE_CREATE_INFO_KHR;
-    createInfo.hwnd = glfwGetX11Window(window);
-    createInfo.hinstance = GetModuleHandle(nullptr);
-
-    if(vkCreateXlibSurfaceKHR(instance, &createInfo, nullptr, &surfaceL) != VK_SUCCESS) {
-        throw std::runtime_error("Failed to create X11 Window Surface! \nPerhaps try loading with wayland!");
+VkSurfaceKHR createWindowSurface(VkInstance instance, GLFWwindow* window) {
+    VkSurfaceKHR surfaceL = VK_NULL_HANDLE;
+    if (glfwCreateWindowSurface(instance, window, nullptr, &surfaceL) != VK_SUCCESS) {
+        throw std::runtime_error("Failed to create window surface!");
     }
-
-    if(surface == VK_NULL_HANDLE) {
+    if (surface == VK_NULL_HANDLE) {
         surface = surfaceL;
     }
-    return surfaceL
-}
-VkSurfaceKHR createWaylandWindowSurface(GLFWwindow* window) {
-    VkSurfaceKHR surfaceL;
-    VkWaylandSurfaceCreateInfoKHR createInfo{};
-    createInfo.sType = VK_STRUCTURE_TYPE_WAYLAND_SURFACE_CREATE_INFO_KHR;
-    createInfo.hwnd = glfwGetWaylandWindow(window);
-    createInfo.hinstance = GetModuleHandle(nullptr);
-
-    if(vkCreateWaylandSurfaceKHR(instance, &createInfo, nullptr, &surfaceL) != VK_SUCCESS) {
-        throw std::runtime_error("Failed to create Wayland Window Surface! \nPerhaps try loading with X11!");
-    }
-
-    if(surface == VK_NULL_HANDLE) {
-        surface = surfaceL;
-    }
-    return surfaceL
-}
-
-VkSurfaceKHR createWin32WindowSurface(GLFWwindow* window) {
-    VkSurfaceKHR surfaceL;
-    VkWin32SurfaceCreateInfoKHR createInfo{};
-    createInfo.sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR;
-    createInfo.hwnd = glfwGetWin32Window(window);
-    createInfo.hinstance = GetModuleHandle(nullptr);
-
-    if(vkCreateXlibSurfaceKHR(instance, &createInfo, nullptr, &surfaceL) != VK_SUCCESS) {
-        throw std::runtime_error("Failed to create Win32 Window Surface!");
-    }
-
-    if(surface == VK_NULL_HANDLE) {
-        surface = surfaceL;
-    }
-    return surfaceL
-}
-
-VkSurfaceKHR createOSXWindowSurface(GLFWwindow* window) {
-    // TODO: Add OSX Support
-    throw std::runtime_error("OSX is currently unsupported by Proton.")
+    return surfaceL;
 }
 
 VkInstance createVulkanInstance(std::string applicationName, glm::vec3 appVersion) {
@@ -299,7 +242,7 @@ VkDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL) {
 
     VkDeviceQueueCreateInfo queueCreateInfo{};
     queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-    queueCreateInfo.queueFamilyIndex = indices.graphicsFamily;
+    queueCreateInfo.queueFamilyIndex = indices.graphicsFamily.value();
     queueCreateInfo.queueCount = 1;
 
     float queuePriority = 1.0f;
@@ -324,7 +267,7 @@ VkDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL) {
     if (vkCreateDevice(physicalDeviceL, &createInfo, nullptr, &deviceL) != VK_SUCCESS) {
         throw std::runtime_error("Failed to create logical device!");
     }
-    vkGetDeviceQueue(deviceL, indices.graphicsFamily, 0, &graphicsQueue);
+    vkGetDeviceQueue(deviceL, indices.graphicsFamily.value(), 0, &graphicsQueue);
 
     if (device == nullptr) {
         device = deviceL;

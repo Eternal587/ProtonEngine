@@ -18,7 +18,7 @@ namespace Proton {
   extern VkSurfaceKHR surface;
 
   struct QueueFamilyIndices {
-      uint32_t graphicsFamily;
+      std::optional<uint32_t> graphicsFamily;
       std::optional<uint32_t> presentFamily;
 
       bool isComplete();
@@ -45,14 +45,8 @@ namespace Proton {
   bool isDeviceSuitable(VkPhysicalDevice device);
   // Rates the device suitablity (using factors such as being descrite)
   int rateDeviceSuitability(VkPhysicalDevice device);
-  // Creates a X11 window surface
-  VkSurfaceKHR createX11WindowSurface(GLFWwindow* window);
-  // Create a Wayland Window surface
-  VkSurfaceKHR createWaylandWindowSurface(GLFWwindow* window);
-  // Create a Windows window surface
-  VkSurfaceKHR createWin32WindowSurface(GLFWwindow* window);
-  // Create a MacOS window surface
-  VkSurfaceKHR createOSXWindowSurface(GLFWwindow* window);
+  // Creates a window surface to work with
+  VkSurfaceKHR createWindowSurface(VkInstance instance, GLFWwindow* window);
 
   // Auto initalizes a Vulkan Session
   void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion);
