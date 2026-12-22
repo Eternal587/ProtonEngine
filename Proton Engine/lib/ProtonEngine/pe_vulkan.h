@@ -16,12 +16,21 @@ namespace Proton {
   extern VkPhysicalDevice physicalDevice;
   extern VkQueue graphicsQueue;
   extern VkSurfaceKHR surface;
+  extern VkQueue presentQueue;
 
+  // Used for containing info for Queue Families
   struct QueueFamilyIndices {
       std::optional<uint32_t> graphicsFamily;
       std::optional<uint32_t> presentFamily;
 
       bool isComplete();
+  };
+
+  // Used for containing info for Swap Chains
+  struct SwapChainSupportDetails {
+      VkSurfaceCapabilitiesKHR capabilities;
+      std::vector<VkSurfaceFormatKHR> formats;
+      std::vector<VkPresentModeKHR> presentModes;
   };
   
   // Initlization & Device
