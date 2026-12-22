@@ -19,6 +19,7 @@
 #include <cstring>
 #include <map>
 #include <optional>
+#include <set>
 
 // GLM & Other Math
 #define GLM_FORCE_RADIANS
@@ -69,6 +70,7 @@ GLFWwindow* window = nullptr;
 VkDevice device = VK_NULL_HANDLE;
 VkPhysicalDevice physicalDevice = VK_NULL_HANDLE;
 VkQueue graphicsQueue = VK_NULL_HANDLE;
+VkQueue presentQueue = VK_NULL_HANDLE;
 VkSurfaceKHR surface = VK_NULL_HANDLE;
 
 void initProtonVk(int w, int h, std::string title, std::string appName, glm::vec3 appVersion) {
@@ -215,6 +217,7 @@ static const std::vector<const char*> requiredDeviceExtensions = {
 #ifdef __APPLE__
    VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME,
 #endif
+VK_KHR_SWAPCHAIN_EXTENSION_NAME
 };
 
 bool checkDeviceExtensionSupport(VkPhysicalDevice device) {
@@ -240,34 +243,38 @@ VkDevice createLogicalDevice(VkPhysicalDevice physicalDeviceL) {
     VkDevice deviceL;
     QueueFamilyIndices indices = findQueueFamilies(physicalDeviceL);
 
-    VkDeviceQueueCreateInfo queueCreateInfo{};
-    queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
-    queueCreateInfo.queueFamilyIndex = indices.graphicsFamily.value();
-    queueCreateInfo.queueCount = 1;
+    // Create info for all queues on device
+    std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
+    std::set<uint32_t> uniqueQueueFamilies = {indices.graphicsFamliy.value(), indices.presentFamily.value()};
 
     float queuePriority = 1.0f;
-    queueCreateInfo.pQueuePriorities = &queuePriority;
+    for (uint32_t queueFamily : uniqueQueueFamilies) {
+        VkDeviceQueueCreateInfo queueCreateInfo{}
+        queueCreateInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
+        queueCreateInfo.queueFamilyIndex = indices.graphicsFamily.value();
+        queueCreateInfo.queueCount = 1;
+        queueCreateInfo.pQueuePriorities = &queuePriority;
+        queueCreateInfos.push_back(queueCreateInfo);
+    }
 
     VkPhysicalDeviceFeatures deviceFeatures{};
 
     VkDeviceCreateInfo createInfo{};
     createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
-    createInfo.pQueueCreateInfos = &queueCreateInfo;
-    createInfo.queueCreateInfoCount = 1;
+
+    createInfo.queueCreateInfoCount = static_cast<uint32_t>(queueCreateInfos.size());
+    createInfo.pQueueCreateInfos = queueCreateInfos.data();
+    
     createInfo.pEnabledFeatures = &deviceFeatures;
 
-    std::vector<const char*> deviceExtensions;
-    #if defined(__APPLE__)
-        deviceExtensions.push_back(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME);
-    #endif
-
-    createInfo.enabledExtensionCount = static_cast<uint32_t>(deviceExtensions.size());
-    createInfo.ppEnabledExtensionNames = deviceExtensions.empty() ? nullptr : deviceExtensions.data();
+    createInfo.enabledExtensionCount = static_cast<uint32_t>(requiredDeviceExtensions.size());
+    createInfo.ppEnabledExtensionNames = deviceExtensions.empty() ? nullptr : requiredDeviceExtensions.data();
 
     if (vkCreateDevice(physicalDeviceL, &createInfo, nullptr, &deviceL) != VK_SUCCESS) {
         throw std::runtime_error("Failed to create logical device!");
     }
     vkGetDeviceQueue(deviceL, indices.graphicsFamily.value(), 0, &graphicsQueue);
+    vkGetDeviceQueue(deviceL, indices.presentFamily.value(), 0, &presentQueue);
 
     if (device == nullptr) {
         device = deviceL;
@@ -369,6 +376,17 @@ QueueFamilyIndices findQueueFamilies(VkPhysicalDevice device) {
     }
 
     return indices;
+}
+
+SwapChainSupportDetails querySwapChainSupport(VkPhysicalDevice device) {
+    SwapChainSupportDetails details;
+
+    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(device, surface, &device.capabilities);
+
+    uint32_t formatCount;
+    
+    
+    return details;
 }
 
 
